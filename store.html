@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Store — StokFlow Live</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; background: #fafafa; color: #111827; }
+    header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #008060; font-weight: 600; text-decoration: none; font-size: 13px; }
+    .wrap { max-width: 1020px; margin: 28px auto; padding: 0 20px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+    .prod { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .img { height: 180px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 16px; position: relative; }
+    .stock-pill { position: absolute; top: 12px; left: 12px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #111827; }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .title { font-weight: 700; font-size: 16px; }
+    .meta { font-size: 13px; color: #6b7280; }
+    .price { font-weight: 700; font-size: 18px; margin: 4px 0; }
+    .btn { width: 100%; padding: 10px 12px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .btn-sold { background: #e5e7eb; color: #6b7280; border-radius: 8px; cursor: not-allowed; }
+    .btn-cart { background: #008060; color: #fff; border-radius: 8px; }
+    .btn-pre { background: #fff; color: #111827; border: 1px solid #d1d5db; border-radius: 8px; }
+    .drop-link { background: none; border: none; color: #6b7280; font-size: 12px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 22px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+    .modal h3 { margin: 0 0 6px; font-size: 17px; }
+    .modal p { margin: 0 0 14px; font-size: 13px; color: #6b7280; }
+    .modal input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+    .modal-actions { display: flex; gap: 8px; }
+    .msg { font-size: 12px; margin-top: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>DEMO STORE</strong>
+    <a href="./index.html">← Back to StokFlow Admin</a>
+  </header>
+
+  <div class="wrap">
+    <div class="grid" id="store-grid"></div>
+  </div>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h3 id="m-title">Get notified</h3>
+      <p id="m-sub"></p>
+      <input type="email" id="m-email" placeholder="you@example.com" />
+      <div class="modal-actions">
+        <button class="btn" id="m-submit" style="background:#111827;color:#fff;border-radius:8px;">Confirm</button>
+        <button class="btn btn-pre" id="m-close" style="width:auto;padding:10px 14px;">Cancel</button>
+      </div>
+      <div class="msg" id="m-msg"></div>
+      <div id="m-wa" style="margin-top:10px;font-size:12px;"></div>
+    </div>
+  </div>
+
+  <script src="./db.js"></script>
+  <script>
+    let db = sfLoadDB();
+    let activeReq = null;
+
+    function loadStore() {
+      db = sfLoadDB();
+      const s = db.settings;
+
+      document.getElementById('store-grid').innerHTML = db.products.map(p => {
+        const isSold = p.inventory === 0;
+        const isLow = !isSold && p.inventory <= s.lowStockThreshold && s.lowStockEnabled;
+        const badge = isSold ? 'Sold out' : isLow ? `Only ${p.inventory} left` : 'In stock';
+
+        return `
+          <div class="prod">
+            <div class="img" style="background:${p.color};">
+              <span class="stock-pill">${badge}</span>
+              ${p.title}
+            </div>
+            <div class="body">
+              <div class="title">${p.title}</div>
+              <div class="meta">${p.variant}</div>
+              <div class="price">$${p.price}</div>
+              ${isSold ? `
+                ${s.buttonPosition === 'replace_soldout' ? '' : '<button class="btn btn-sold" disabled>Sold out</button>'}
+                <button class="btn" style="background:${s.buttonColor};color:#fff;border-radius:${s.buttonRadius};" onclick="openModal('${p.id}', 'restock')">${s.buttonText}</button>
+                ${s.preorderEnabled ? `<button class="btn btn-pre" onclick="openModal('${p.id}', 'preorder')">${s.preorderButtonText}</button>` : ''}
+              ` : `
+                <button class="btn btn-cart" onclick="alert('Added to cart (demo)!')">Add to cart</button>
+              `}
+              ${s.priceDropEnabled ? `<button class="drop-link" onclick="openModal('${p.id}', 'price_drop')">Alert me if price drops</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openModal(productId, mode) {
+      const p = db.products.find(x => x.id === productId);
+      activeReq = { productId, mode, title: p.title, variant: p.variant, price: p.price };
+      document.getElementById('m-email').value = '';
+      document.getElementById('m-msg').textContent = '';
+      document.getElementById('m-title').textContent = mode === 'preorder' ? 'Reserve pre-order' : mode === 'price_drop' ? 'Price drop alert' : 'Notify me when available';
+      document.getElementById('m-sub').textContent = `${p.title} — ${p.variant}`;
+      document.getElementById('m-wa').innerHTML = db.settings.whatsappEnabled
+        ? `<a href="https://wa.me/${db.settings.whatsappNumber.replace(/[^0-9]/g,'')}" target="_blank" style="color:#008060;font-weight:600;">Or ask on WhatsApp ↗</a>`
+        : '';
+      document.getElementById('modal').classList.add('open');
+    }
+
+    document.getElementById('m-close').onclick = () => document.getElementById('modal').classList.remove('open');
+
+    document.getElementById('m-submit').onclick = () => {
+      const email = document.getElementById('m-email').value.trim().toLowerCase();
+      const msgEl = document.getElementById('m-msg');
+      if (!sfIsValidEmail(email)) {
+        msgEl.style.color = '#b91c1c';
+        msgEl.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      db = sfLoadDB();
+      if (activeReq.mode === 'preorder') {
+        db.preorders.unshift({ id: 'pre_' + Date.now(), productId: activeReq.productId, title: activeReq.title, customer: email, amount: activeReq.price, shipEta: '7 days' });
+        db.metrics.recoveredRevenue += activeReq.price;
+        sfSaveDB(db);
+        msgEl.style.color = '#15803d';
+        msgEl.textContent = 'Pre-order reserved! Check Admin → Pre-orders.';
+      } else {
+        const dup = db.subscribers.find(s => s.productId === activeReq.productId && s.email === email && s.type === activeReq.mode && s.status === 'waiting');
+        if (dup) {
+          msgEl.style.color = '#b91c1c';
+          msgEl.textContent = 'Already on the waitlist for this item.';
+          return;
+        }
+        db.subscribers.unshift({ id: 'sub_' + Date.now(), productId: activeReq.productId, productTitle: activeReq.title, variant: activeReq.variant, email, type: activeReq.mode, status: 'waiting', createdAt: new Date().toISOString() });
+        sfSaveDB(db);
+        msgEl.style.color = '#15803d';
+        msgEl.textContent = 'Added! Check Admin → Waitlist.';
+      }
+      setTimeout(() => document.getElementById('modal').classList.remove('open'), 1000);
+    };
+
+    window.addEventListener('storage', loadStore);
+    loadStore();
+  </script>
+</body>
+</html>

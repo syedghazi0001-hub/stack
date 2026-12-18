@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StokFlow — Admin</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">StokFlow <span class="plan-pill">$10/mo</span></div>
+      <button class="nav-btn active" data-tab="overview">Overview</button>
+      <button class="nav-btn" data-tab="builder">Widget</button>
+      <button class="nav-btn" data-tab="waitlist">Waitlist</button>
+      <button class="nav-btn" data-tab="preorders">Pre-orders</button>
+      <button class="nav-btn" data-tab="outbox">Emails & Outbox</button>
+      <button class="nav-btn" data-tab="rules">Rules</button>
+
+      <div class="store-link-box">
+        <a href="./store.html" target="_blank" class="store-link">Open Live Demo Store ↗</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <h1 id="page-title">Overview</h1>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="export-csv-btn">Export CSV</button>
+          <button class="btn btn-accent" id="save-btn">Save</button>
+        </div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <section class="tab-panel" id="tab-overview">
+        <div class="kpis">
+          <div class="card"><div class="kpi-label">Recovered revenue</div><div class="kpi-val" id="kpi-rev">$0</div></div>
+          <div class="card"><div class="kpi-label">Waiting buyers</div><div class="kpi-val" id="kpi-wait">0</div></div>
+          <div class="card"><div class="kpi-label">Alerts sent</div><div class="kpi-val" id="kpi-sent">0</div></div>
+          <div class="card"><div class="kpi-label">Open / Click</div><div class="kpi-val" id="kpi-rate">64% / 29%</div></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Inventory & Live Restock Trigger</h3>
+          <table id="products-table">
+            <thead>
+              <tr><th>Product</th><th>Price</th><th>Stock</th><th>Waiting</th><th>Action</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- WIDGET BUILDER -->
+      <section class="tab-panel hidden" id="tab-builder">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">Button & Display</h3>
+
+            <div class="field">
+              <label>Mode</label>
+              <select id="set-widgetStyle">
+                <option value="button_modal">Button + Popup modal</option>
+                <option value="inline_form">Inline email field</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Label</label>
+              <div class="chips" id="text-chips">
+                <button type="button" class="chip" data-text="Notify me when available">Notify me when available</button>
+                <button type="button" class="chip" data-text="Email me on restock">Email me on restock</button>
+                <button type="button" class="chip" data-text="Join waitlist">Join waitlist</button>
+              </div>
+              <input type="text" id="set-buttonText" />
+            </div>
+
+            <div class="field">
+              <label>Color</label>
+              <div class="swatches" id="color-swatches">
+                <button type="button" class="swatch" data-color="#111827" style="background:#111827"></button>
+                <button type="button" class="swatch" data-color="#008060" style="background:#008060"></button>
+                <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb"></button>
+                <button type="button" class="swatch" data-color="#be123c" style="background:#be123c"></button>
+                <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed"></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Corner radius</label>
+              <select id="set-buttonRadius">
+                <option value="0px">Square (0px)</option>
+                <option value="6px">Subtle (6px)</option>
+                <option value="8px">Standard (8px)</option>
+                <option value="999px">Pill</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label>Placement</label>
+              <select id="set-buttonPosition">
+                <option value="below_soldout">Below Sold Out button</option>
+                <option value="replace_soldout">Replace Sold Out button</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Live Preview</h3>
+            <div class="preview-box">
+              <div class="preview-card">
+                <div class="preview-img">Urban Leather Jacket</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong>$89</strong>
+                  <span class="badge badge-sold" id="prev-low-badge">Only 3 left</span>
+                </div>
+                <button class="preview-soldout" id="prev-soldout">Sold out</button>
+                <button class="preview-notify" id="prev-notify">Notify me when available</button>
+                <div id="prev-inline" class="hidden" style="margin-top:8px;">
+                  <input type="email" placeholder="you@example.com" disabled />
+                </div>
+                <div id="prev-drop" style="margin-top:8px;text-align:center;font-size:12px;color:#6b7280;">
+                  Alert me if price drops
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WAITLIST -->
+      <section class="tab-panel hidden" id="tab-waitlist">
+        <div class="card">
+          <div class="toolbar">
+            <input type="text" id="waitlist-search" placeholder="Search email or product..." />
+            <select id="waitlist-filter">
+              <option value="all">All statuses</option>
+              <option value="waiting">Waiting</option>
+              <option value="notified">Notified</option>
+            </select>
+          </div>
+          <table id="waitlist-table">
+            <thead>
+              <tr><th>Product</th><th>Email</th><th>Type</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRE-ORDERS -->
+      <section class="tab-panel hidden" id="tab-preorders">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">Pre-order Settings</h3>
+            <div class="toggle-row">
+              <span>Enable pre-orders</span>
+              <input type="checkbox" id="set-preorderEnabled" />
+            </div>
+            <div class="field" style="margin-top:10px;">
+              <label>Button label</label>
+              <select id="set-preorderButtonText">
+                <option value="Pre-order (Ships in 7 days)">Pre-order (Ships in 7 days)</option>
+                <option value="Reserve now">Reserve now</option>
+                <option value="Pre-order — 10% off">Pre-order — 10% off</option>
+              </select>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title">Reserved Orders</h3>
+            <table id="preorders-table">
+              <thead><tr><th>Product</th><th>Customer</th><th>Amount</th><th>ETA</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- EMAILS & OUTBOX -->
+      <section class="tab-panel hidden" id="tab-outbox">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title">Email Template</h3>
+            <div class="chips" id="email-chips">
+              <button type="button" class="chip" data-preset="clean">Clean</button>
+              <button type="button" class="chip" data-preset="urgent">Urgent</button>
+              <button type="button" class="chip" data-preset="short">Short</button>
+            </div>
+            <div class="field">
+              <label>Subject</label>
+              <input type="text" id="set-emailSubject" />
+            </div>
+            <div class="field">
+              <label>Body</label>
+              <textarea id="set-emailBody" rows="4"></textarea>
+            </div>
+            <div class="toggle-row">
+              <span>WhatsApp chat link (free)</span>
+              <input type="checkbox" id="set-whatsappEnabled" />
+            </div>
+            <div class="field" style="margin-top:8px;">
+              <label>WhatsApp number</label>
+              <input type="text" id="set-whatsappNumber" />
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Sent Email Preview (Outbox)</h3>
+            <div id="outbox-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RULES -->
+      <section class="tab-panel hidden" id="tab-rules">
+        <div class="card" style="max-width:560px;">
+          <h3 class="card-title">Automation Rules</h3>
+          <div class="toggle-row">
+            <span>Auto-send on restock</span>
+            <input type="checkbox" id="set-autoSendOnRestock" />
+          </div>
+          <div class="toggle-row">
+            <span>Show low-stock badge</span>
+            <input type="checkbox" id="set-lowStockEnabled" />
+          </div>
+          <div class="toggle-row">
+            <span>Show price-drop alert</span>
+            <input type="checkbox" id="set-priceDropEnabled" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>Minimum restock qty before sending</label>
+            <select id="set-minRestockQty">
+              <option value="1">1 unit</option>
+              <option value="3">3 units</option>
+              <option value="5">5 units</option>
+              <option value="10">10 units</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Low-stock threshold</label>
+            <select id="set-lowStockThreshold">
+              <option value="3">3 or fewer</option>
+              <option value="5">5 or fewer</option>
+              <option value="10">10 or fewer</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Saved</div>
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
